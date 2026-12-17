@@ -1,22 +1,19 @@
 # ==============================================================================
 # 00_setup.R -- Data, samples, motivation scores and shared estimation tools
 #
-# Strange Bedfellows? Public Support for Carbon Border Adjustment Measures
-# Alexis Baudrier and Shigeru Matsumoto (working paper, December 2026)
-#
-# Sourced at the top of every other script. It
-#   1. reads the two survey waves (Excel files in DATA_DIR),
+#   1. reads the two survey waves (Excel files in DATA_DIR)?
+
 #   2. builds the variables, drops straight-liners and respondents who did not
-#      report income (extended sample, N = 9,163),
-#   3. builds the three motivation scores (mean of the retained items,
+#      report income (our sample become N = 9,163),
+
+#   3. builds the three standardized motivation scores (mean of the retained items and then
 #      standardized on the extended sample),
-#   4. defines the model specifications and the estimation tools:
-#      partial proportional odds probit, robust (sandwich) variance from the
-#      individual scores, average marginal effects by the delta method,
-#      OLS with HC2 standard errors, and LaTeX helpers.
-#
-# Inference: robust sandwich variance for every ordered probit, HC2 for every
-# OLS, unless a table says otherwise.
+
+#   4. estimation tools:
+#      -partial proportional odds probit with robust (sandwich) variance from the
+#      individual score.
+#      -OLS with HC2 standard errors.
+#      -average marginal effects by the delta method.
 # ==============================================================================
 
 suppressPackageStartupMessages({
