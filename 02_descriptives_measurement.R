@@ -1,19 +1,29 @@
 # ==============================================================================
-# 02_descriptives_measurement.R -- Samples, descriptive statistics, balance of
-#                                  the framing experiment, and the motivation
-#                                  scores (exploratory and confirmatory factor
-#                                  analysis, item statistics)
+# 02_descriptives_measurement.R -- Samples, descriptive statistics, the
+#                                  motivation scores (statistics, reliability,
+#                                  correlations, exploratory and confirmatory
+#                                  factor analysis, items) and the balance of
+#                                  the framing experiment
 #
 # Outputs
-#   Table 1   tab:cbam_distribution   CBAM support in wave 2
-#   Table 2   tab:descriptives        descriptive statistics
-#   Table A1  tab:attrition           sample construction and composition
-#   Table B1  tab:efa3                EFA, three factors
-#   Table B2  tab:cfa3                CFA, all candidates vs retained items
-#   Table B3  tab:efa4                EFA, four factors
-#   Table B4  tab:items_excluded      candidate items not retained (wording)
-#   Table B5  tab:items               retained items: statistics
-#   Table F1  tab:balance             covariate balance across frames
+#   Main text
+#     tab:descriptives        descriptive statistics: CBAM support (extended and
+#                             restricted samples), socioeconomic characteristics,
+#                             cost perception
+#     tab:motivations         motivation scores: items, mean, SD, omega and
+#                             correlations between the three scores
+#   Appendix
+#     Table A1  tab:attrition           sample construction and composition
+#     Table A2  tab:cbam_distribution   CBAM support in wave 2 (distribution)
+#     Table B1  tab:efa3                EFA, three factors
+#     Table B2  tab:cfa3                CFA, all candidates vs retained items
+#     Table B3  tab:efa4                EFA, four factors
+#     Table B4  tab:items_excluded      candidate items not retained (wording)
+#     Table B5  tab:items               retained items: statistics
+#     Table F1  tab:balance             covariate balance across frames
+#
+# Restricted sample: respondents of the extended sample who state an expected
+# cost (i.e. who do not answer "I'm not sure").
 # ==============================================================================
 
 if (!exists("fit_ppo")) source("R/00_setup.R")
@@ -22,8 +32,13 @@ hr("02. Descriptives and measurement")
 f3 <- function(x) formatC(x, format = "f", digits = 3)
 f2 <- function(x) formatC(x, format = "f", digits = 2)
 
+N_E  <- fmt_n(nrow(datE))
+datR <- datE[!is.na(datE$CostExp), ]                        # restricted: respondents who state a cost
+N_R  <- fmt_n(nrow(datR))
+SC   <- c(Env = "EnvMean_w2", Prot = "ProtMean_w2", Norm = "NormMean_w2")
+
 # ------------------------------------------------------------------------------
-# Table 1: CBAM support in wave 2
+# Table A2: CBAM support in wave 2 (distribution; appendix)
 # ------------------------------------------------------------------------------
 cnt <- function(x) { n <- table(factor(x, levels = 1:5)); list(n = as.vector(n), s = as.vector(n) / sum(n)) }
 A <- cnt(ALL_W2$CBAM2_ord); E <- cnt(datE$CBAM2_ord)
@@ -34,44 +49,45 @@ body <- c("Response category & All respondents & Extended sample \\\\", "\\midru
           sprintf("Total & %s (100\\%%) & %s (100\\%%) \\\\", fmt_n(sum(A$n)), fmt_n(sum(E$n))))
 wtex(tex_table("tab:cbam_distribution", "CBAM support in the second-wave survey",
                "@{}l*{2}{>{\\centering\\arraybackslash}p{3cm}}@{}", body,
-               "Column shares in parentheses. Extended sample: excludes straight-liners and respondents who did not report income (Appendix~\\ref{app:1})."),
+               "Column shares in parentheses. Extended sample: excludes straight-liners and respondents who did not report income (Table~\\ref{tab:attrition})."),
      "tab_cbam_distribution.tex")
 
 # ------------------------------------------------------------------------------
-# Table 2: descriptive statistics (extended sample)
+# Descriptive statistics (main text): CBAM support, socioeconomic
+# characteristics, cost perception
 # ------------------------------------------------------------------------------
-ms <- function(x) c(mean(x, na.rm = TRUE), sd(x, na.rm = TRUE))
-row_d <- function(lab, def, items, x) sprintf("\\quad %s & %s & %s & %s & %s \\\\", lab, def, items, f3(x[1]), f3(x[2]))
-N_E <- fmt_n(nrow(datE))
-body <- c("Variable & Definition & Items & \\makecell{Mean or\\\\share} & SD \\\\", "\\midrule",
-          sprintf("\\multicolumn{5}{l}{\\textit{Panel A. Motivation for supporting CBAM (extended sample, $N = %s$)}} \\\\[2pt]", N_E),
-          row_d("Environmental protection", "1--5 scale (mean of items)", 2, ms(datE$EnvMean_w2)),
-          row_d("Trade protection", "1--5 scale (mean of items)", 5, ms(datE$ProtMean_w2)),
-          row_d("Cooperation and fairness", "1--5 scale (mean of items)", 3, ms(datE$NormMean_w2)),
+ms    <- function(x) c(mean(x, na.rm = TRUE), sd(x, na.rm = TRUE))
+row_d <- function(lab, def, x) sprintf("\\quad %s & %s & %s & %s \\\\", lab, def, f3(x[1]), f3(x[2]))
+panel <- function(title) sprintf("\\multicolumn{4}{l}{\\textit{%s}} \\\\[2pt]", title)
+body <- c("Variable & Definition & \\makecell{Mean or\\\\share} & SD \\\\", "\\midrule",
+          panel("Panel A. CBAM support, second wave"),
+          row_d("Extended sample", "1--5 (1 = strongly oppose, 5 = strongly support)", ms(datE$CBAM2_ord)),
+          row_d("Restricted sample", "Same scale; respondents who state an expected cost", ms(datR$CBAM2_ord)),
           "\\noalign{\\vskip 4pt}",
-          sprintf("\\multicolumn{5}{l}{\\textit{Panel B. Socioeconomic characteristics (extended sample, $N = %s$)}} \\\\[2pt]", N_E),
-          row_d("Age", "Years", "", ms(datE$Age)),
-          row_d("Gender", "Share of women", "", ms(datE$Genre)),
-          row_d("Education", "Highest degree, 1--11 (5 = junior college, 7 = university)", "", ms(datE$Education)),
-          row_d("Income", "Own annual income, 1--13 (4 = 2--4 million yen)", "", ms(datE$Revenu)),
-          row_d("Has child", "Share with at least one child", "", ms(datE$has_child)),
+          panel("Panel B. Socioeconomic characteristics"),
+          row_d("Age", "Years", ms(datE$Age)),
+          row_d("Gender", "Share of women", ms(datE$Genre)),
+          row_d("Education", "Highest degree, 1--11 (5 = junior college, 7 = university)", ms(datE$Education)),
+          row_d("Income", "Own annual income, 1--13 (4 = 2--4 million yen)", ms(datE$Revenu)),
+          row_d("Has child", "Share with at least one child", ms(datE$has_child)),
           "\\noalign{\\vskip 4pt}",
-          sprintf("\\multicolumn{5}{l}{\\textit{Panel C. Cost perception measures (extended sample, $N = %s$)}} \\\\[2pt]", N_E),
-          row_d("Concern about the cost burden", "1--5 (1 = not worried at all, 5 = very worried)", "", ms(datE$CostConcern)),
-          row_d("Expected cost of CBAM", "1--5 (1 = will not increase much, 5 = more than 50,000 yen per year)", "", ms(datE$CostExp)),
-          row_d("Unable to state a cost", "Share answering ``I'm not sure''", "", ms(as.integer(datE$CostExp6 == "6"))))
+          panel("Panel C. Cost perception measures"),
+          row_d("Concern about the cost burden", "1--5 (1 = not worried at all, 5 = very worried)", ms(datE$CostConcern)),
+          row_d("Expected cost of CBAM", "1--5 (1 = will not increase much, 5 = more than 50,000 yen per year)", ms(datE$CostExp)),
+          row_d("Unable to state a cost", "Share answering ``I'm not sure''", ms(as.integer(datE$CostExp6 == "6"))))
 wtex(tex_table(c("tab:descriptives", "tab:desc_extended"), "Descriptive statistics",
-               "@{}l>{\\raggedright\\arraybackslash}p{5.6cm}ccc@{}", body,
-               sprintf("Panel~A: raw scores (mean of items, 1--5), standardized in the regressions. Education and income are ordinal brackets. Panel~C: the expected cost is averaged over the %s respondents who state an amount; in Model~3 it enters as one indicator per answer, ``I'm not sure'' included.",
-                       fmt_n(sum(!is.na(datE$CostExp)))),
+               "@{}l>{\\raggedright\\arraybackslash}p{6.4cm}cc@{}", body,
+               sprintf("Extended sample ($N = %s$), except the restricted sample: the %s respondents who state an expected cost, over whom the expected cost is also averaged. Education and income are ordinal brackets. In Model~3 the expected cost enters as one indicator per answer, ``I'm not sure'' included.",
+                       N_E, N_R),
                pre = "\\setlength{\\tabcolsep}{4pt}"), "tab_descriptives.tex")
 keep_num("corr_cost_concern_expected", cor(datE$CostConcern, datE$CostExp, use = "complete.obs"))
+keep_num("cbam_support_mean_extended", mean(datE$CBAM2_ord, na.rm = TRUE))
+keep_num("cbam_support_mean_restricted", mean(datR$CBAM2_ord, na.rm = TRUE))
 
 # ------------------------------------------------------------------------------
 # Table A1: sample construction and composition
 # ------------------------------------------------------------------------------
 n_raw <- nrow(ALL_W2); n_sl <- nrow(base); n_e <- nrow(datE)
-datR <- datE[!is.na(datE$CostExp), ]                        # respondents who state a cost
 VARS_A <- c(Female = "Genre", `Age (centred)` = "Age_c", Education = "Education", Income = "Revenu",
             `Has child` = "has_child", `CBAM support, wave 2` = "CBAM2_ord", `CBAM support, wave 1` = "CBAM_w1",
             `Environmental motivation` = "EnvMean_z", `Trade-protection motivation` = "ProtMean_z",
@@ -99,7 +115,7 @@ for (lab in names(VARS_A)) {
 wtex(tex_table(c("tab:attrition", "tab:attrition_means"), "Sample construction and composition",
                "@{}lcccc@{}", body,
                sprintf("%s Each filter is applied on top of the previous ones. Straight-liners give the same answer to all 19 attitudinal items. Panel~B: two-sample $t$ tests; last column: mean among the %s respondents who state an expected cost minus the extended-sample mean; age is centred on all respondents; motivations are standardized on the extended sample.",
-                       NOTE_STARS, fmt_n(nrow(datR))),
+                       NOTE_STARS, N_R),
                pre = "\\setlength{\\tabcolsep}{5pt}"), "tab_attrition.tex")
 
 # ------------------------------------------------------------------------------
@@ -197,6 +213,33 @@ wtex(tex_table("tab:cfa3", "Confirmatory factor analysis: all candidate items ve
                "Maximum-likelihood estimation with robust standard errors. $\\omega$: McDonald's reliability coefficient; AVE: average variance extracted."),
      "tab_cfa3.tex")
 
+# ------------------------------------------------------------------------------
+# Motivation scores (main text): items, mean, SD, reliability and correlations
+# ------------------------------------------------------------------------------
+MOT <- c(Env = "Environmental protection", Prot = "Trade protection", Norm = "Cooperation and fairness")
+Z <- datE[unname(SC[names(MOT)])]
+R_MOT <- cor(Z, use = "pairwise.complete.obs")
+P_MOT <- outer(seq_along(MOT), seq_along(MOT),
+               Vectorize(function(i, j) if (i == j) NA_real_ else cor.test(Z[[i]], Z[[j]])$p.value))
+dimnames(P_MOT) <- dimnames(R_MOT)
+cor_cell <- function(i, j) if (j >= i) "" else paste0(f2(R_MOT[i, j]), st(P_MOT[i, j]))
+body <- c(" & & & & & \\multicolumn{2}{c}{Correlation} \\\\", "\\cmidrule(lr){6-7}",
+          "Score & Items & Mean & SD & $\\omega$ & (1) & (2) \\\\", "\\midrule")
+for (i in seq_along(MOT)) {
+  s <- names(MOT)[i]; x <- datE[[SC[[s]]]]
+  body <- c(body, sprintf("(%d) %s & %d & %s & %s & %s & %s & %s \\\\", i, MOT[[s]], length(ITEMS[[s]]),
+                          f3(mean(x, na.rm = TRUE)), f3(sd(x, na.rm = TRUE)), f3(CF_RET$rel[s, "omega"]),
+                          cor_cell(i, 1), cor_cell(i, 2)))
+}
+wtex(tex_table("tab:motivations", "Motivation scores: descriptive statistics and correlations",
+               "@{}lcccccc@{}", body,
+               sprintf("%s Extended sample ($N = %s$). Scores: mean of their items on the 1--5 scale, standardized in the regressions. $\\omega$: McDonald's reliability from the confirmatory factor analysis of the retained items (Table~\\ref{tab:cfa3}). Correlation: Pearson correlation between scores.",
+                       NOTE_STARS, N_E),
+               pre = "\\setlength{\\tabcolsep}{5pt}"), "tab_motivations.tex")
+keep_num("corr_env_prot", R_MOT["EnvMean_w2", "ProtMean_w2"])
+keep_num("corr_env_norm", R_MOT["EnvMean_w2", "NormMean_w2"])
+keep_num("corr_prot_norm", R_MOT["ProtMean_w2", "NormMean_w2"])
+
 # Table B4: wording of the items not retained (no estimates)
 body <- c("Item & Wording & Reason \\\\", "\\midrule",
           "Q34-10 & We should prioritize future generations & Weak loading \\\\[2pt]",
@@ -226,7 +269,6 @@ WORD <- list(
   Q41_7 = c("I believe that measures to combat global warming cannot move forward without cooperation among nations", "Belief about effectiveness: climate action requires international cooperation."),
   Q41_8 = c("I believe the burden of measures to combat global warming should be shared fairly among all countries", "Fairness norm: the burden of climate action should be shared fairly among countries."),
   Q41_9 = c("If other countries are taking measures to combat global warming, I think Japan should do the same", "Conditional cooperation: Japan should act if other countries act."))
-SC <- c(Env = "EnvMean_w2", Prot = "ProtMean_w2", Norm = "NormMean_w2")
 LET <- c(Env = "E", Prot = "P", Norm = "N")
 lt <- c("\\begin{ThreePartTable}", "\\begin{TableNotes}[flushleft]", "\\scriptsize",
         "\\item \\textit{Notes:} Item-rest: correlation with the mean of the other items of the same score. Other scores: E environment, P trade protection, N cooperation and fairness. Last column: correlation with wave-2 support.",
@@ -307,5 +349,9 @@ wtex(tex_table("tab:balance", "Covariate balance across treatment arms",
                pre = "\\setlength{\\tabcolsep}{3pt}"), "tab_balance.tex")
 
 save_res(list(F_bal = F_bal, J_arm = J_arm, LR_MN = LR_MN, efa3 = F3, efa4 = F4, kmo = KMO_MSA,
-              cfa = list(all = CF_ALL[c("fm", "rel")], ret = CF_RET[c("fm", "rel")])), "02_descriptives")
+              cfa = list(all = CF_ALL[c("fm", "rel")], ret = CF_RET[c("fm", "rel")]),
+              mot_cor = R_MOT, mot_p = P_MOT,
+              cbam_support = c(extended = mean(datE$CBAM2_ord, na.rm = TRUE),
+                               restricted = mean(datR$CBAM2_ord, na.rm = TRUE))),
+         "02_descriptives")
 cat("02 done.\n")
