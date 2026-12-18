@@ -62,21 +62,21 @@ body <- c("Variable & Definition & \\makecell{Mean or\\\\share} & SD \\\\", "\\m
           panel("Panel B. Socioeconomic characteristics"),
           row_d("Age", "Years", ms(datE$Age)),
           row_d("Gender", "Share of women", ms(datE$Genre)),
-          row_d("Education", "Highest degree, 1--11 (5 = junior college, 7 = university)", ms(datE$Education)),
+          row_d("Education", "1--11 (5 = junior college, 7 = university)", ms(datE$Education)),
           row_d("Income", "Own annual income, 1--13 (4 = 2--4 million yen)", ms(datE$Revenu)),
           row_d("Has child", "Share with at least one child", ms(datE$has_child)),
           "\\noalign{\\vskip 4pt}",
           panel("Panel C. Cost perception measures"),
           row_d("Concern about the cost burden", "1--5 (1 = not worried at all, 5 = very worried)", ms(datE$CostConcern)),
-          row_d("Expected cost of CBAM",
-                sprintf("1--5 (1 = will not increase much, 5 = more than 50,000 yen per year); the %s respondents who state an amount", N_R),
-                ms(datE$CostExp)),
-          row_d("Unable to state a cost", "Share answering ``I'm not sure''", ms(as.integer(datE$CostExp6 == "6"))))
+          row_d(sprintf("Expected cost of CBAM ($n$ = %s)", N_R),
+                "1--5 (1 = little increase, 5 = 50,000+ yen a year)", ms(datE$CostExp)),
+          row_d(sprintf("Unable to state a cost ($n$ = %s)", fmt_n(sum(datE$CostExp6 == "6", na.rm = TRUE))),
+                "Share answering ``I'm not sure''", ms(as.integer(datE$CostExp6 == "6"))))
 wtex(tex_table(c("tab:descriptives", "tab:desc_extended"), "Descriptive statistics",
-               "@{}l>{\\raggedright\\arraybackslash}p{6.4cm}cc@{}", body,
+               "@{}llcc@{}", body,
                sprintf("Extended sample ($N = %s$). Education and income are ordinal brackets. In Model~3 the expected cost enters as one indicator per answer, ``I'm not sure'' included.",
                        N_E),
-               pre = "\\setlength{\\tabcolsep}{4pt}"), "tab_descriptives.tex")
+               pre = c("\\small", "\\setlength{\\tabcolsep}{4pt}")), "tab_descriptives.tex")
 keep_num("corr_cost_concern_expected", cor(datE$CostConcern, datE$CostExp, use = "complete.obs"))
 keep_num("cbam_support_mean", mean(datE$CBAM2_ord, na.rm = TRUE))
 
@@ -90,7 +90,7 @@ VARS_A <- c(Female = "Genre", `Age (centred)` = "Age_c", Education = "Education"
             `Cooperation and fairness` = "NormMean_z")
 dstar <- function(a, b) { t <- t.test(a, b); paste0(fe(mean(a, na.rm = TRUE) - mean(b, na.rm = TRUE), NA, 3), st(t$p.value)) }
 dplain <- function(a, b) { t <- t.test(a, b); x <- mean(a, na.rm = TRUE) - mean(b, na.rm = TRUE)
-paste0(fe(x, NA, 3), st(t$p.value)) }
+  paste0(fe(x, NA, 3), st(t$p.value)) }
 body <- c("\\multicolumn{5}{@{}l}{\\textit{Panel A. Sample construction}} \\\\[2pt]",
           " & $N$ & Dropped & \\% of raw & \\\\", "\\cmidrule(lr){2-4}",
           sprintf("Second-wave respondents & %s & --- & 100.0 & \\\\", fmt_n(n_raw)),
