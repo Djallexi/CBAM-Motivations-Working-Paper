@@ -7,9 +7,8 @@
 #
 # Outputs
 #   Main text
-#     tab:descriptives        descriptive statistics: CBAM support (extended and
-#                             restricted samples), socioeconomic characteristics,
-#                             cost perception
+#     tab:descriptives        descriptive statistics: CBAM support, socioeconomic
+#                             characteristics, cost perception
 #     tab:motivations         motivation scores: items, mean, SD, omega and
 #                             correlations between the three scores
 #   Appendix
@@ -21,9 +20,6 @@
 #     Table B4  tab:items_excluded      candidate items not retained (wording)
 #     Table B5  tab:items               retained items: statistics
 #     Table F1  tab:balance             covariate balance across frames
-#
-# Restricted sample: respondents of the extended sample who state an expected
-# cost (i.e. who do not answer "I'm not sure").
 # ==============================================================================
 
 if (!exists("fit_ppo")) source("R/00_setup.R")
@@ -33,7 +29,7 @@ f3 <- function(x) formatC(x, format = "f", digits = 3)
 f2 <- function(x) formatC(x, format = "f", digits = 2)
 
 N_E  <- fmt_n(nrow(datE))
-datR <- datE[!is.na(datE$CostExp), ]                        # restricted: respondents who state a cost
+datR <- datE[!is.na(datE$CostExp), ]                        # respondents who state an expected cost
 N_R  <- fmt_n(nrow(datR))
 SC   <- c(Env = "EnvMean_w2", Prot = "ProtMean_w2", Norm = "NormMean_w2")
 
@@ -60,9 +56,8 @@ ms    <- function(x) c(mean(x, na.rm = TRUE), sd(x, na.rm = TRUE))
 row_d <- function(lab, def, x) sprintf("\\quad %s & %s & %s & %s \\\\", lab, def, f3(x[1]), f3(x[2]))
 panel <- function(title) sprintf("\\multicolumn{4}{l}{\\textit{%s}} \\\\[2pt]", title)
 body <- c("Variable & Definition & \\makecell{Mean or\\\\share} & SD \\\\", "\\midrule",
-          panel("Panel A. CBAM support, second wave"),
-          row_d("Extended sample", "1--5 (1 = strongly oppose, 5 = strongly support)", ms(datE$CBAM2_ord)),
-          row_d("Restricted sample", "Same scale; respondents who state an expected cost", ms(datR$CBAM2_ord)),
+          panel("Panel A. CBAM support"),
+          row_d("Support, second wave", "1--5 (1 = strongly oppose, 5 = strongly support)", ms(datE$CBAM2_ord)),
           "\\noalign{\\vskip 4pt}",
           panel("Panel B. Socioeconomic characteristics"),
           row_d("Age", "Years", ms(datE$Age)),
@@ -73,16 +68,17 @@ body <- c("Variable & Definition & \\makecell{Mean or\\\\share} & SD \\\\", "\\m
           "\\noalign{\\vskip 4pt}",
           panel("Panel C. Cost perception measures"),
           row_d("Concern about the cost burden", "1--5 (1 = not worried at all, 5 = very worried)", ms(datE$CostConcern)),
-          row_d("Expected cost of CBAM", "1--5 (1 = will not increase much, 5 = more than 50,000 yen per year)", ms(datE$CostExp)),
+          row_d("Expected cost of CBAM",
+                sprintf("1--5 (1 = will not increase much, 5 = more than 50,000 yen per year); the %s respondents who state an amount", N_R),
+                ms(datE$CostExp)),
           row_d("Unable to state a cost", "Share answering ``I'm not sure''", ms(as.integer(datE$CostExp6 == "6"))))
 wtex(tex_table(c("tab:descriptives", "tab:desc_extended"), "Descriptive statistics",
                "@{}l>{\\raggedright\\arraybackslash}p{6.4cm}cc@{}", body,
-               sprintf("Extended sample ($N = %s$), except the restricted sample: the %s respondents who state an expected cost, over whom the expected cost is also averaged. Education and income are ordinal brackets. In Model~3 the expected cost enters as one indicator per answer, ``I'm not sure'' included.",
-                       N_E, N_R),
+               sprintf("Extended sample ($N = %s$). Education and income are ordinal brackets. In Model~3 the expected cost enters as one indicator per answer, ``I'm not sure'' included.",
+                       N_E),
                pre = "\\setlength{\\tabcolsep}{4pt}"), "tab_descriptives.tex")
 keep_num("corr_cost_concern_expected", cor(datE$CostConcern, datE$CostExp, use = "complete.obs"))
-keep_num("cbam_support_mean_extended", mean(datE$CBAM2_ord, na.rm = TRUE))
-keep_num("cbam_support_mean_restricted", mean(datR$CBAM2_ord, na.rm = TRUE))
+keep_num("cbam_support_mean", mean(datE$CBAM2_ord, na.rm = TRUE))
 
 # ------------------------------------------------------------------------------
 # Table A1: sample construction and composition
@@ -94,7 +90,7 @@ VARS_A <- c(Female = "Genre", `Age (centred)` = "Age_c", Education = "Education"
             `Cooperation and fairness` = "NormMean_z")
 dstar <- function(a, b) { t <- t.test(a, b); paste0(fe(mean(a, na.rm = TRUE) - mean(b, na.rm = TRUE), NA, 3), st(t$p.value)) }
 dplain <- function(a, b) { t <- t.test(a, b); x <- mean(a, na.rm = TRUE) - mean(b, na.rm = TRUE)
-  paste0(fe(x, NA, 3), st(t$p.value)) }
+paste0(fe(x, NA, 3), st(t$p.value)) }
 body <- c("\\multicolumn{5}{@{}l}{\\textit{Panel A. Sample construction}} \\\\[2pt]",
           " & $N$ & Dropped & \\% of raw & \\\\", "\\cmidrule(lr){2-4}",
           sprintf("Second-wave respondents & %s & --- & 100.0 & \\\\", fmt_n(n_raw)),
@@ -350,8 +346,6 @@ wtex(tex_table("tab:balance", "Covariate balance across treatment arms",
 
 save_res(list(F_bal = F_bal, J_arm = J_arm, LR_MN = LR_MN, efa3 = F3, efa4 = F4, kmo = KMO_MSA,
               cfa = list(all = CF_ALL[c("fm", "rel")], ret = CF_RET[c("fm", "rel")]),
-              mot_cor = R_MOT, mot_p = P_MOT,
-              cbam_support = c(extended = mean(datE$CBAM2_ord, na.rm = TRUE),
-                               restricted = mean(datR$CBAM2_ord, na.rm = TRUE))),
+              mot_cor = R_MOT, mot_p = P_MOT),
          "02_descriptives")
 cat("02 done.\n")
